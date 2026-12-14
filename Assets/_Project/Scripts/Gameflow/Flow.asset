@@ -1,0 +1,138 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0c799642088bcde4eaf15e5958fa7070, type: 3}
+  m_Name: Flow
+  m_EditorClassIdentifier: JvLib-StateMachine::JvLib.StateGraphs.StateGraph
+  _Namespace: Project.Gameflow
+  _BaseClassName: Flow
+  _AllowAnyState: 1
+  _InitializeOnAwake: 1
+  _StartNodeGuid: 3c4bde61-5d60-4df0-8985-3fb6f13a135f
+  _Nodes:
+  - rid: 9123515819236262088
+  - rid: 9123515819236262089
+  - rid: 9123515819236262092
+  - rid: 9123515819236262095
+  - rid: 9123515819236262097
+  - rid: 9123515819236262099
+  _Transitions:
+  - rid: 9123515819236262090
+  - rid: 9123515819236262093
+  - rid: 9123515819236262094
+  - rid: 9123515819236262096
+  - rid: 9123515819236262098
+  - rid: 9123515819236262100
+  - rid: 9123515819236262101
+  - rid: 9123515819236262102
+  references:
+    version: 2
+    RefIds:
+    - rid: 9123515819236262088
+      type: {class: Node, ns: JvLib.StateGraphs, asm: JvLib-StateMachine}
+      data:
+        _Guid: 3c4bde61-5d60-4df0-8985-3fb6f13a135f
+        _Name: Init
+        _Position: {x: 350, y: 450}
+        _FromAnyState: 0
+        _ToAnyState: 0
+    - rid: 9123515819236262089
+      type: {class: Node, ns: JvLib.StateGraphs, asm: JvLib-StateMachine}
+      data:
+        _Guid: f3338c53-7b58-4550-9d6b-a613cf302e84
+        _Name: SplashScreen
+        _Position: {x: 570, y: 450}
+        _FromAnyState: 0
+        _ToAnyState: 0
+    - rid: 9123515819236262090
+      type: {class: Transition, ns: JvLib.StateGraphs, asm: JvLib-StateMachine}
+      data:
+        _SourceGuid: 3c4bde61-5d60-4df0-8985-3fb6f13a135f
+        _TargetGuid: f3338c53-7b58-4550-9d6b-a613cf302e84
+        _Corners: []
+    - rid: 9123515819236262092
+      type: {class: Node, ns: JvLib.StateGraphs, asm: JvLib-StateMachine}
+      data:
+        _Guid: eec835b4-96cc-43be-97fb-22a92278d269
+        _Name: PlayerSelect
+        _Position: {x: 800, y: 450}
+        _FromAnyState: 0
+        _ToAnyState: 0
+    - rid: 9123515819236262093
+      type: {class: Transition, ns: JvLib.StateGraphs, asm: JvLib-StateMachine}
+      data:
+        _SourceGuid: f3338c53-7b58-4550-9d6b-a613cf302e84
+        _TargetGuid: eec835b4-96cc-43be-97fb-22a92278d269
+        _Corners: []
+    - rid: 9123515819236262094
+      type: {class: Transition, ns: JvLib.StateGraphs, asm: JvLib-StateMachine}
+      data:
+        _SourceGuid: eec835b4-96cc-43be-97fb-22a92278d269
+        _TargetGuid: f3338c53-7b58-4550-9d6b-a613cf302e84
+        _Corners: []
+    - rid: 9123515819236262095
+      type: {class: Node, ns: JvLib.StateGraphs, asm: JvLib-StateMachine}
+      data:
+        _Guid: 627abc44-5a5e-41f8-896e-5546e12b12eb
+        _Name: InitGame
+        _Position: {x: 800, y: 350}
+        _FromAnyState: 0
+        _ToAnyState: 0
+    - rid: 9123515819236262096
+      type: {class: Transition, ns: JvLib.StateGraphs, asm: JvLib-StateMachine}
+      data:
+        _SourceGuid: eec835b4-96cc-43be-97fb-22a92278d269
+        _TargetGuid: 627abc44-5a5e-41f8-896e-5546e12b12eb
+        _Corners: []
+    - rid: 9123515819236262097
+      type: {class: Node, ns: JvLib.StateGraphs, asm: JvLib-StateMachine}
+      data:
+        _Guid: a837f3ac-82ff-491e-9d40-986d23596cdd
+        _Name: Gameplay
+        _Position: {x: 1025.3334, y: 350}
+        _FromAnyState: 0
+        _ToAnyState: 0
+    - rid: 9123515819236262098
+      type: {class: Transition, ns: JvLib.StateGraphs, asm: JvLib-StateMachine}
+      data:
+        _SourceGuid: 627abc44-5a5e-41f8-896e-5546e12b12eb
+        _TargetGuid: a837f3ac-82ff-491e-9d40-986d23596cdd
+        _Corners: []
+    - rid: 9123515819236262099
+      type: {class: Node, ns: JvLib.StateGraphs, asm: JvLib-StateMachine}
+      data:
+        _Guid: 71b449f7-f154-4e09-908a-18062df577b6
+        _Name: GameOver
+        _Position: {x: 1250, y: 350}
+        _FromAnyState: 0
+        _ToAnyState: 0
+    - rid: 9123515819236262100
+      type: {class: Transition, ns: JvLib.StateGraphs, asm: JvLib-StateMachine}
+      data:
+        _SourceGuid: a837f3ac-82ff-491e-9d40-986d23596cdd
+        _TargetGuid: 71b449f7-f154-4e09-908a-18062df577b6
+        _Corners: []
+    - rid: 9123515819236262101
+      type: {class: Transition, ns: JvLib.StateGraphs, asm: JvLib-StateMachine}
+      data:
+        _SourceGuid: 71b449f7-f154-4e09-908a-18062df577b6
+        _TargetGuid: 627abc44-5a5e-41f8-896e-5546e12b12eb
+        _Corners:
+        - {x: 1340, y: 300}
+        - {x: 910, y: 300}
+    - rid: 9123515819236262102
+      type: {class: Transition, ns: JvLib.StateGraphs, asm: JvLib-StateMachine}
+      data:
+        _SourceGuid: 71b449f7-f154-4e09-908a-18062df577b6
+        _TargetGuid: f3338c53-7b58-4550-9d6b-a613cf302e84
+        _Corners:
+        - {x: 1360, y: 550}
+        - {x: 660, y: 550}
