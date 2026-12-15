@@ -5,6 +5,7 @@ using JvLib.Inspector;
 using Unity.Mathematics;
 using UnityEngine;
 using UnityEngine.Tilemaps;
+using UnityEngine.UI;
 using Random = System.Random;
 
 namespace Project.Background
@@ -22,26 +23,16 @@ namespace Project.Background
         private Tilemap _tilemap;
         private SimplexNoise2D _noise;
 
-        // Reusable buffers: no per-recycle allocations.
         private TileBase[] _tileBuffer;
         private TileBase[] _shiftBuffer;
 
-        // Next global noise chunk to generate.
         private int _chunkIndex;
 
         private float _position;
-        private Vector3 _baseTilemapPosition;
 
         private void Awake()
         {
             _tilemap = GetComponentInChildren<Tilemap>();
-
-            if (_tilemap == null || _ChunkSize <= 0)
-            {
-                Debug.LogError("BgManager: Invalid Tilemap or chunk size.");
-                enabled = false;
-                return;
-            }
 
             Random rnd = new Random();
 
@@ -57,12 +48,6 @@ namespace Project.Background
 
             _tileBuffer = new TileBase[bufferSize];
             _shiftBuffer = new TileBase[bufferSize];
-
-            // Keep the Tilemap's position as our scrolling origin.
-            _baseTilemapPosition = _tilemap.transform.position;
-
-            _baseTilemapPosition.x = -_ChunkSize * 0.5f;
-            _baseTilemapPosition.y = -_ChunkSize;
 
             // Generate the initial two chunks.
             GenerateChunk(_chunkIndex++, 0);
@@ -136,6 +121,8 @@ namespace Project.Background
 
             Array.Clear(_tileBuffer, 0, _tileBuffer.Length);
 
+            float min = float.MaxValue;
+            float max = float.MinValue;
             for (int y = 0; y < _ChunkSize; y++)
             {
                 for (int x = 0; x < _ChunkSize; x++)
@@ -144,6 +131,8 @@ namespace Project.Background
 
                     foreach (TileContext context in _TileContexts)
                     {
+                        min = Mathf.Min(min, noiseValue);
+                        max = Mathf.Max(max, noiseValue);
                         if (!context.IsTile(noiseValue))
                             continue;
 
@@ -152,7 +141,7 @@ namespace Project.Background
                     }
                 }
             }
-
+            
             BoundsInt bounds = new BoundsInt(
                 0, pTilemapY, 0,
                 _ChunkSize, _ChunkSize, 1
@@ -175,7 +164,7 @@ namespace Project.Background
 
         private void UpdateTilemapPosition()
         {
-            _tilemap.transform.position = new Vector3(- _ChunkSize * 0.5f, _ChunkSize * -0.5f - _position);
+            _tilemap.transform.position = new Vector3(-_ChunkSize * 0.5f, _ChunkSize * -0.5f - _position);
         }
     }
 

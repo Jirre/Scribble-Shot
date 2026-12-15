@@ -19,6 +19,18 @@ namespace JvLib.Generation.Noise
 
         public override float[] CalcArray(float pCoordinate, int pSize)
         {
+            EnsureCalibrated();
+            float[] result = Run(pCoordinate, pSize, SAMPLE_STEP);
+            for (int i = 0; i < result.Length; i++)
+                result[i] = Remap(result[i]);
+
+            return result;
+        }
+
+        protected override float[] SampleCalibration() => Run(0f, CALIBRATION_SIZE_1D, GetCalibrationStep());
+
+        private float[] Run(float pCoordinate, int pSize, float pStep)
+        {
             NativeArray<float> naResults = new(pSize, Allocator.TempJob);
 
             Job job = new Job
@@ -26,14 +38,12 @@ namespace JvLib.Generation.Noise
                 Results = naResults,
                 Hash = Hash,
                 Coordinate = pCoordinate,
+                Step = pStep,
                 
                 Frequency = Frequency,
                 Octaves = Octaves,
                 Lacunarity = Lacunarity,
-                Persistence = Persistence,
-                
-                Min = MinValue,
-                Max = MaxValue
+                Persistence = Persistence
             };
             
             JobHandle handle = job.Schedule(naResults.Length, 1);
@@ -52,18 +62,16 @@ namespace JvLib.Generation.Noise
 
             [ReadOnly] public NoiseHash Hash;
             [ReadOnly] public float Coordinate;
+            [ReadOnly] public float Step;
             
             [ReadOnly] public float Frequency;
             [ReadOnly] public int Octaves;
             [ReadOnly] public float Lacunarity;
             [ReadOnly] public float Persistence;
-            
-            [ReadOnly] public float Min;
-            [ReadOnly] public float Max;
 
             public void Execute(int index)
             {
-                float rCoordinate = Coordinate + index;
+                float rCoordinate = Coordinate + index * Step;
                 
                 float value = Calc(rCoordinate, Frequency, Hash);
                 float amplitude = 1f;
@@ -77,7 +85,7 @@ namespace JvLib.Generation.Noise
                     value += Calc(rCoordinate, frequency, Hash) * amplitude;
                 }
 
-                Results[index] = MathUtility.FastLerp(Min, Max, value * (1f / range) * 0.5f + .5f);
+                Results[index] = value * (1f / range);
             }
 
             private static float Calc(float pCoordinate, float pFrequency, NoiseHash pHash)
@@ -87,7 +95,7 @@ namespace JvLib.Generation.Noise
                 int ix = MathUtility.FastFloor(pCoordinate);
                 float v = CalcPart(pCoordinate, ix, pHash);
                 v += CalcPart(pCoordinate, ix + 1, pHash);
-                return v  * (64f / 27f);
+                return v;
             }
 
             private static float CalcPart(float pCoordinate, int pX, NoiseHash pHash)

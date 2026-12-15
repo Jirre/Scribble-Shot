@@ -2,9 +2,10 @@
 
 namespace JvLib.Services
 {
-    public static class Svc
+    public static partial class Svc
     {
-        public static class Ref
+        [Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+        public static partial class Ref
         {
             public static ServiceReference<JvLib.Audio.AudioServiceManager> Audio
                  = new ServiceReference<JvLib.Audio.AudioServiceManager>();

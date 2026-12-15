@@ -21,37 +21,45 @@ namespace JvLib.Generation.Noise
 
         public override float[,,] CalcArray(float3 pCoordinate, Vector3Int pSize)
         {
-            NativeArray<float> naResults = new(pSize.x * pSize.y, Allocator.TempJob);
+            EnsureCalibrated();
+            float[] raw = Run(pCoordinate, pSize.x, pSize.y, pSize.z, SAMPLE_STEP);
+            float[,,] result = new float[pSize.x, pSize.y, pSize.z];
+            for (int i = 0; i < raw.Length; i++)
+            {
+                int ix = i % pSize.x;
+                int iy = i / pSize.x % pSize.y;
+                int iz = i / (pSize.x * pSize.y);
+                result[ix, iy, iz] = Remap(raw[i]);
+            }
+
+            return result;
+        }
+
+        protected override float[] SampleCalibration() => Run(float3.zero, CALIBRATION_SIZE_3D, CALIBRATION_SIZE_3D, CALIBRATION_SIZE_3D, GetCalibrationStep());
+
+        private float[] Run(float3 pCoordinate, int pWidth, int pHeight, int pDepth, float pStep)
+        {
+            NativeArray<float> naResults = new(pWidth * pHeight * pDepth, Allocator.TempJob);
 
             Job job = new()
             {
                 Results = naResults,
                 Hash = Hash,
                 Coordinate = pCoordinate,
-                Width = pSize.x,
-                Height = pSize.y,
+                Width = pWidth,
+                Height = pHeight,
+                Step = pStep,
                 
                 Frequency = Frequency,
                 Octaves = Octaves,
                 Lacunarity = Lacunarity,
-                Persistence = Persistence,
-                
-                Min = MinValue,
-                Max = MaxValue
+                Persistence = Persistence
             };
 
             JobHandle handle = job.Schedule(naResults.Length, 1);
             handle.Complete();
 
-            float[,,] result = new float[pSize.x, pSize.y, pSize.z];
-            for (int i = 0; i < naResults.Length; i++)
-            {
-                int ix = i % pSize.x;
-                int iy = Mathf.FloorToInt((float) i / pSize.x);
-                int iz = Mathf.FloorToInt((float) i / (pSize.x * pSize.y));
-                
-                result[ix, iy, iz] = naResults[i];
-            }
+            float[] result = naResults.ToArray();
             naResults.Dispose();
 
             return result;
@@ -64,23 +72,21 @@ namespace JvLib.Generation.Noise
 
             [ReadOnly] public NoiseHash Hash;
             [ReadOnly] public float3 Coordinate;
-            [ReadOnly] public float Width;
-            [ReadOnly] public float Height;
+            [ReadOnly] public int Width;
+            [ReadOnly] public int Height;
+            [ReadOnly] public float Step;
             
             [ReadOnly] public float Frequency;
             [ReadOnly] public int Octaves;
             [ReadOnly] public float Lacunarity;
             [ReadOnly] public float Persistence;
-            
-            [ReadOnly] public float Min;
-            [ReadOnly] public float Max;
 
             public void Execute(int index)
             {
                 float3 rCoordinate = Coordinate + new float3(
-                    index % Width, 
-                    MathUtility.FastFloor((float)index / Width) % Height,
-                    MathUtility.FastFloor((float)index / (Width * Height)));
+                    index % Width,
+                    index / Width % Height,
+                    index / (Width * Height)) * Step;
                 
                 float value = Calc(rCoordinate, Frequency, Hash);
                 float amplitude = 1f;
@@ -94,13 +100,13 @@ namespace JvLib.Generation.Noise
                     value += Calc(rCoordinate, frequency, Hash) * amplitude;
                 }
 
-                Results[index] = MathUtility.FastLerp(Min, Max, value * (1f / range) * 0.5f + .5f);
+                Results[index] = value * (1f / range);
             }
 
             private static float Calc(float3 pCoordinate, float pFrequency, NoiseHash pHash)
             {
                 pCoordinate *= pFrequency;
-                float skew = (pCoordinate.x + pCoordinate.y) * TRIANGLES_TO_SQUARES;
+                float skew = (pCoordinate.x + pCoordinate.y + pCoordinate.z) * F3;
                 float sx = pCoordinate.x + skew;
                 float sy = pCoordinate.y + skew;
                 float sz = pCoordinate.z + skew;
@@ -109,47 +115,63 @@ namespace JvLib.Generation.Noise
                 int iy = MathUtility.FastFloor(sy);
                 int iz = MathUtility.FastFloor(sz);
 
-                float v = CalcPart(pCoordinate, ix, iy, iz, pHash);
-                v += CalcPart(pCoordinate, ix + 1, iy + 1, iz + 1, pHash);
-                
-                float x = sx - ix;
-                float y = sy - iy;
-                float z = sz - iz;
+                float unskew = (ix + iy + iz) * G3;
+                float x = pCoordinate.x - ix + unskew;
+                float y = pCoordinate.y - iy + unskew;
+                float z = pCoordinate.z - iz + unskew;
+
+                int i1, j1, k1, i2, j2, k2;
                 if (x >= y)
                 {
-                    if (x >= z)
+                    if (y >= z)
                     {
-                        v += CalcPart(pCoordinate, ix + 1, iy, iz, pHash);
-                        if (y >= z) v += CalcPart(pCoordinate, ix + 1, iy + 1, iz, pHash);
-                        else v += CalcPart(pCoordinate, ix + 1, iy, iz + 1, pHash);
+                        i1 = 1; j1 = 0; k1 = 0;
+                        i2 = 1; j2 = 1; k2 = 0;
+                    }
+                    else if (x >= z)
+                    {
+                        i1 = 1; j1 = 0; k1 = 0;
+                        i2 = 1; j2 = 0; k2 = 1;
                     }
                     else
                     {
-                        v += CalcPart(pCoordinate, ix, iy, iz + 1, pHash);
-                        v += CalcPart(pCoordinate, ix + 1, iy, iz + 1, pHash);
+                        i1 = 0; j1 = 0; k1 = 1;
+                        i2 = 1; j2 = 0; k2 = 1;
                     }
                 }
                 else
                 {
                     if (y >= z)
                     {
-                        v += CalcPart(pCoordinate, ix, iy + 1, iz, pHash);
-                        if (x >= z) v += CalcPart(pCoordinate, ix + 1, iy + 1, iz, pHash);
-                        else v += CalcPart(pCoordinate, ix + 1, iy, iz + 1, pHash);
+                        if (x >= z)
+                        {
+                            i1 = 0; j1 = 1; k1 = 0;
+                            i2 = 1; j2 = 1; k2 = 0;
+                        }
+                        else
+                        {
+                            i1 = 0; j1 = 1; k1 = 0;
+                            i2 = 0; j2 = 1; k2 = 1;
+                        }
                     }
                     else
                     {
-                        v += CalcPart(pCoordinate, ix, iy, iz + 1, pHash);
-                        v += CalcPart(pCoordinate, ix, iy + 1, iz + 1, pHash);
+                        i1 = 0; j1 = 0; k1 = 1;
+                        i2 = 0; j2 = 1; k2 = 1;
                     }
                 }
+
+                float v = CalcPart(pCoordinate, ix, iy, iz, pHash);
+                v += CalcPart(pCoordinate, ix + i1, iy + j1, iz + k1, pHash);
+                v += CalcPart(pCoordinate, ix + i2, iy + j2, iz + k2, pHash);
+                v += CalcPart(pCoordinate, ix + 1, iy + 1, iz + 1, pHash);
 
                 return v * SCALE;
             }
 
             private static float CalcPart(float3 pCoordinate, int pX, int pY, int pZ, NoiseHash pHash)
             {
-                float unskew = (pX + pY) * SQUARES_TO_TRIANGLES;
+                float unskew = (pX + pY + pZ) * G3;
                 float x = pCoordinate.x - pX + unskew;
                 float y = pCoordinate.y - pY + unskew;
                 float z = pCoordinate.z - pZ + unskew;
@@ -164,6 +186,8 @@ namespace JvLib.Generation.Noise
             }
 
             private static readonly float SCALE = 8192f * math.sqrt(3f) / 375f;
+            private const float F3 = 1f / 3f;
+            private const float G3 = 1f / 6f;
         }
     }
 }

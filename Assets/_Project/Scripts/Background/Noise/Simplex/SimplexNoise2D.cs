@@ -21,35 +21,43 @@ namespace JvLib.Generation.Noise
 
         public override float[,] CalcArray(float2 pCoordinate, Vector2Int pSize)
         {
-            NativeArray<float> naResults = new(pSize.x * pSize.y, Allocator.TempJob);
+            EnsureCalibrated();
+            float[] raw = Run(pCoordinate, pSize.x, pSize.y, SAMPLE_STEP);
+            float[,] result = new float[pSize.x, pSize.y];
+            for (int i = 0; i < raw.Length; i++)
+            {
+                int ix = i % pSize.x;
+                int iy = i / pSize.x;
+                result[ix, iy] = Remap(raw[i]);
+            }
+
+            return result;
+        }
+
+        protected override float[] SampleCalibration() => Run(float2.zero, CALIBRATION_SIZE_2D, CALIBRATION_SIZE_2D, GetCalibrationStep());
+
+        private float[] Run(float2 pCoordinate, int pWidth, int pHeight, float pStep)
+        {
+            NativeArray<float> naResults = new(pWidth * pHeight, Allocator.TempJob);
 
             Job job = new()
             {
                 Results = naResults,
                 Hash = Hash,
                 Coordinate = pCoordinate,
-                Width = pSize.x,
+                Width = pWidth,
+                Step = pStep,
                 
                 Frequency = Frequency,
                 Octaves = Octaves,
                 Lacunarity = Lacunarity,
-                Persistence = Persistence,
-                
-                Min = MinValue,
-                Max = MaxValue
+                Persistence = Persistence
             };
             
             JobHandle handle = job.Schedule(naResults.Length, 1);
             handle.Complete();
 
-            float[,] result = new float[pSize.x, pSize.y];
-            for (int i = 0; i < naResults.Length; i++)
-            {
-                int ix = i % pSize.x;
-                int iy = Mathf.FloorToInt((float) i / pSize.x);
-                
-                result[ix, iy] = naResults[i];
-            }
+            float[] result = naResults.ToArray();
             naResults.Dispose();
 
             return result;
@@ -62,19 +70,17 @@ namespace JvLib.Generation.Noise
 
             [ReadOnly] public NoiseHash Hash;
             [ReadOnly] public float2 Coordinate;
-            [ReadOnly] public float Width;
+            [ReadOnly] public int Width;
+            [ReadOnly] public float Step;
             
             [ReadOnly] public float Frequency;
             [ReadOnly] public int Octaves;
             [ReadOnly] public float Lacunarity;
             [ReadOnly] public float Persistence;
-            
-            [ReadOnly] public float Min;
-            [ReadOnly] public float Max;
 
             public void Execute(int index)
             {
-                float2 rCoordinate = Coordinate + new float2(index % Width, MathUtility.FastFloor((float)index / Width));
+                float2 rCoordinate = Coordinate + new float2(index % Width, index / Width) * Step;
                 
                 float value = Calc(rCoordinate, Frequency, Hash);
                 float amplitude = 1f;
@@ -88,7 +94,7 @@ namespace JvLib.Generation.Noise
                     value += Calc(rCoordinate, frequency, Hash) * amplitude;
                 }
 
-                Results[index] =  MathUtility.FastLerp(Min, Max, value * (1f / range) * 0.5f + 0.5f);
+                Results[index] = value * (1f / range);
             }
 
             private static float Calc(float2 pCoordinate, float pFrequency, NoiseHash pHash)

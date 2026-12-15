@@ -1199,6 +1199,28 @@ TextureImporter:
       indices: 
       edges: []
       weights: []
+    - serializedVersion: 2
+      name: environment_46
+      rect:
+        serializedVersion: 2
+        x: 64
+        y: 0
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 82ebbc55d29f2c44fb072a7580c240c0
+      internalID: -125985202
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
     outline: []
     customData: 
     physicsShape: []
@@ -1256,6 +1278,7 @@ TextureImporter:
       environment_43: 2077129240
       environment_44: 175590246
       environment_45: -54121210
+      environment_46: -125985202
       environment_5: -1112349361429245251
       environment_6: 2129779222011270706
       environment_7: 1984830909761902803

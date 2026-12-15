@@ -21,37 +21,45 @@ namespace JvLib.Generation.Noise
 
         public override float[,,] CalcArray(float3 pCoordinate, Vector3Int pSize)
         {
-            NativeArray<float> naResults = new(pSize.x * pSize.y * pSize.z, Allocator.TempJob);
+            EnsureCalibrated();
+            float[] raw = Run(pCoordinate, pSize.x, pSize.y, pSize.z, SAMPLE_STEP);
+            float[,,] result = new float[pSize.x, pSize.y, pSize.z];
+            for (int i = 0; i < raw.Length; i++)
+            {
+                int ix = i % pSize.x;
+                int iy = i / pSize.x % pSize.y;
+                int iz = i / (pSize.x * pSize.y);
+                result[ix, iy, iz] = Remap(raw[i]);
+            }
+
+            return result;
+        }
+
+        protected override float[] SampleCalibration() => Run(float3.zero, CALIBRATION_SIZE_3D, CALIBRATION_SIZE_3D, CALIBRATION_SIZE_3D, GetCalibrationStep());
+
+        private float[] Run(float3 pCoordinate, int pWidth, int pHeight, int pDepth, float pStep)
+        {
+            NativeArray<float> naResults = new(pWidth * pHeight * pDepth, Allocator.TempJob);
 
             Job job = new Job
             {
                 Results = naResults,
                 Hash = Hash,
                 Coordinate = pCoordinate,
-                Width = pSize.x,
-                Height = pSize.z,
+                Width = pWidth,
+                Height = pHeight,
+                Step = pStep,
                 
                 Frequency = Frequency,
                 Octaves = Octaves,
                 Lacunarity = Lacunarity,
-                Persistence = Persistence,
-                
-                Min = MinValue,
-                Max = MaxValue
+                Persistence = Persistence
             };
             
             JobHandle handle = job.Schedule(naResults.Length, 1);
             handle.Complete();
 
-            float[,,] result = new float[pSize.x, pSize.y, pSize.z];
-            for (int i = 0; i < naResults.Length; i++)
-            {
-                int ix = i % pSize.x;
-                int iy = Mathf.FloorToInt((float) i / pSize.x);
-                int iz = Mathf.FloorToInt((float) i / (pSize.x * pSize.y));
-                
-                result[ix, iy, iz] = naResults[i];
-            }
+            float[] result = naResults.ToArray();
             naResults.Dispose();
 
             return result;
@@ -63,22 +71,21 @@ namespace JvLib.Generation.Noise
             [WriteOnly] public NativeArray<float> Results;
             [ReadOnly] public NoiseHash Hash;
             [ReadOnly] public float3 Coordinate;
-            [ReadOnly] public float Width;
-            [ReadOnly] public float Height;
+            [ReadOnly] public int Width;
+            [ReadOnly] public int Height;
+            [ReadOnly] public float Step;
             
             [ReadOnly] public float Frequency;
             [ReadOnly] public int Octaves;
             [ReadOnly] public float Lacunarity;
             [ReadOnly] public float Persistence;
 
-            [ReadOnly] public float Min;
-            [ReadOnly] public float Max;
-
             public void Execute(int index)
             {
-                float rY = math.floor(index / Width);
-                float rZ = math.floor(rY / Height);
-                float3 rCoordinate = Coordinate + new float3(index % Width, rY % Height, rZ);
+                float3 rCoordinate = Coordinate + new float3(
+                    index % Width,
+                    index / Width % Height,
+                    index / (Width * Height)) * Step;
                 
                 float value = Calc(rCoordinate, Frequency, Hash);
                 float amplitude = 1f;
@@ -92,7 +99,7 @@ namespace JvLib.Generation.Noise
                     value += Calc(rCoordinate, frequency, Hash) * amplitude;
                 }
 
-                Results[index] = MathUtility.FastLerp(Min, Max, value * (1f / range));
+                Results[index] = value * (1f / range);
             }
 
             private static float Calc(float3 pCoordinate, float pFrequency, NoiseHash pHash)

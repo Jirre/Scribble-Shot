@@ -1,5 +1,3 @@
-using System.Collections;
-using System.Collections.Generic;
 using JvLib.Utilities;
 using Unity.Burst;
 using Unity.Collections;
@@ -23,37 +21,45 @@ namespace JvLib.Generation.Noise
 
         public override float[,,] CalcArray(float3 pCoordinate, Vector3Int pSize)
         {
-            NativeArray<float> naResults = new(pSize.x * pSize.y, Allocator.TempJob);
+            EnsureCalibrated();
+            float[] raw = Run(pCoordinate, pSize.x, pSize.y, pSize.z, SAMPLE_STEP);
+            float[,,] result = new float[pSize.x, pSize.y, pSize.z];
+            for (int i = 0; i < raw.Length; i++)
+            {
+                int ix = i % pSize.x;
+                int iy = i / pSize.x % pSize.y;
+                int iz = i / (pSize.x * pSize.y);
+                result[ix, iy, iz] = Remap(raw[i]);
+            }
+
+            return result;
+        }
+
+        protected override float[] SampleCalibration() => Run(float3.zero, CALIBRATION_SIZE_3D, CALIBRATION_SIZE_3D, CALIBRATION_SIZE_3D, GetCalibrationStep());
+
+        private float[] Run(float3 pCoordinate, int pWidth, int pHeight, int pDepth, float pStep)
+        {
+            NativeArray<float> naResults = new(pWidth * pHeight * pDepth, Allocator.TempJob);
 
             Job job = new()
             {
                 Results = naResults,
                 Hash = Hash,
                 Coordinate = pCoordinate,
-                Width = pSize.x,
-                Height = pSize.y,
+                Width = pWidth,
+                Height = pHeight,
+                Step = pStep,
                 
                 Frequency = Frequency,
                 Octaves = Octaves,
                 Lacunarity = Lacunarity,
-                Persistence = Persistence,
-                
-                Min = MinValue,
-                Max = MaxValue
+                Persistence = Persistence
             };
 
             JobHandle handle = job.Schedule(naResults.Length, 1);
             handle.Complete();
 
-            float[,,] result = new float[pSize.x, pSize.y, pSize.z];
-            for (int i = 0; i < naResults.Length; i++)
-            {
-                int ix = i % pSize.x;
-                int iy = Mathf.FloorToInt((float) i / pSize.x);
-                int iz = Mathf.FloorToInt((float) i / (pSize.x * pSize.y));
-                
-                result[ix, iy, iz] = naResults[i];
-            }
+            float[] result = naResults.ToArray();
             naResults.Dispose();
 
             return result;
@@ -68,21 +74,19 @@ namespace JvLib.Generation.Noise
             [ReadOnly] public float3 Coordinate;
             [ReadOnly] public int Width;
             [ReadOnly] public int Height;
+            [ReadOnly] public float Step;
             
             [ReadOnly] public float Frequency;
             [ReadOnly] public int Octaves;
             [ReadOnly] public float Lacunarity;
             [ReadOnly] public float Persistence;
 
-            [ReadOnly] public float Min;
-            [ReadOnly] public float Max;
-
             public void Execute(int index)
             {
                 float3 rCoordinate = Coordinate + new float3(
-                    index % Width, 
-                    MathUtility.FastFloor((float)index / Width) % Height,
-                    MathUtility.FastFloor((float)index / (Width * Height)));
+                    index % Width,
+                    index / Width % Height,
+                    index / (Width * Height)) * Step;
                 
                 float value = Calc(rCoordinate, Frequency, Hash);
                 float amplitude = 1f;
@@ -96,7 +100,7 @@ namespace JvLib.Generation.Noise
                     value += Calc(rCoordinate, frequency, Hash) * amplitude;
                 }
 
-                Results[index] = MathUtility.FastLerp(Min, Max, value * (1f / range) * .5f + .5f);
+                Results[index] = value * (1f / range);
             }
             
             private static float Calc(float3 pCoordinate, float pFrequency, NoiseHash pHash)
@@ -124,7 +128,7 @@ namespace JvLib.Generation.Noise
                 int h1 = pHash[ix1];
                 int h00 = pHash[h0 + iy0];
                 int h10 = pHash[h1 + iy0];
-                int h01 = pHash[h0 + iy0];
+                int h01 = pHash[h0 + iy1];
                 int h11 = pHash[h1 + iy1];
                 float3 g000 = Grad3D(pHash[h00 + iz0] & GRADIENT_3D_SIZE);
                 float3 g100 = Grad3D(pHash[h10 + iz0] & GRADIENT_3D_SIZE);
@@ -151,7 +155,7 @@ namespace JvLib.Generation.Noise
                 return MathUtility.FastLerp(
                     MathUtility.FastLerp(MathUtility.FastLerp(v000, v100, tx), MathUtility.FastLerp(v010, v110, tx), ty),
                     MathUtility.FastLerp(MathUtility.FastLerp(v001, v101, tx), MathUtility.FastLerp(v011, v111, tx), ty),
-                    tz);
+                    tz) * math.SQRT2;
             }
         }
     }

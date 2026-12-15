@@ -4,6 +4,10 @@ namespace JvLib.Generation.Noise
 {
     public abstract class ANoise<TResult, TFloat, TInt>
     {
+        private bool _isCalibrated;
+        private float _calibrationMin;
+        private float _calibrationMax;
+
         protected readonly NoiseHash Hash;       // Random Hash Map for generation
         protected readonly float Frequency;      // Period in which the data is sampled from
         protected readonly int Octaves;          // Levels of diminishing influence on the noise map
@@ -56,6 +60,51 @@ namespace JvLib.Generation.Noise
         }
 
         public abstract TResult CalcArray(TFloat pCoordinate, TInt pSize);
+
+        protected abstract float[] SampleCalibration();
+
+        protected void EnsureCalibrated()
+        {
+            if (_isCalibrated) return;
+
+            float[] samples = SampleCalibration();
+            _calibrationMin = float.PositiveInfinity;
+            _calibrationMax = float.NegativeInfinity;
+            for (int i = 0; i < samples.Length; i++)
+            {
+                _calibrationMin = math.min(_calibrationMin, samples[i]);
+                _calibrationMax = math.max(_calibrationMax, samples[i]);
+            }
+
+            if (samples.Length == 0)
+            {
+                _calibrationMin = 0f;
+                _calibrationMax = 0f;
+            }
+
+            _isCalibrated = true;
+        }
+
+        protected float Remap(float pValue)
+        {
+            float range = _calibrationMax - _calibrationMin;
+            if (math.abs(range) <= 1e-6f)
+                return math.lerp(MinValue, MaxValue, 0.5f);
+
+            float normalized = math.saturate((pValue - _calibrationMin) / range);
+            return math.lerp(MinValue, MaxValue, normalized);
+        }
+
+        // Calibration only: spreads samples over many lattice cells to find the real output range.
+        // Never use this for the actual output, it would break the spatial coherence of the noise.
+        protected float GetCalibrationStep() => Frequency > 0f ? CALIBRATION_SPACING / Frequency : 1f;
+
+        protected const float SAMPLE_STEP = 1f;
+
+        protected const int CALIBRATION_SIZE_1D = 65536;
+        protected const int CALIBRATION_SIZE_2D = 256;
+        protected const int CALIBRATION_SIZE_3D = 40;
+        private const float CALIBRATION_SPACING = 0.7548777f;
 
         protected static float Grad1D(int pV)
         {
