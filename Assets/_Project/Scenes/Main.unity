@@ -468,10 +468,10 @@ MonoBehaviour:
     _Condition: 0
     _Value: -0.5
   _NoiseContext:
-    _Frequency: 0.35
+    _Frequency: 0.035
     _Octaves: 4
     _Lacunarity: 2
-    _Persistence: 0.5
+    _Persistence: 0.25
     _Min: -1
     _Max: 1
 --- !u!4 &866724105
