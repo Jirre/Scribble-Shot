@@ -9,6 +9,10 @@ namespace JvLib.Services
         {
             public static ServiceReference<JvLib.Audio.AudioServiceManager> Audio
                  = new ServiceReference<JvLib.Audio.AudioServiceManager>();
+            public static ServiceReference<JvLib.Pooling.Objects.ObjectPoolServiceManager> ObjectPools
+                 = new ServiceReference<JvLib.Pooling.Objects.ObjectPoolServiceManager>();
+            public static ServiceReference<JvLib.Pooling.Particles.ParticlePoolServiceManager> ParticlePools
+                 = new ServiceReference<JvLib.Pooling.Particles.ParticlePoolServiceManager>();
             public static ServiceReference<JvLib.Scenes.SceneServiceManager> Scenes
                  = new ServiceReference<JvLib.Scenes.SceneServiceManager>();
             public static ServiceReference<JvLib.Windows.WindowService> Window
@@ -20,6 +24,20 @@ namespace JvLib.Services
             get
             {
                 return Ref.Audio.Reference;
+            }
+        }
+        public static JvLib.Pooling.Objects.ObjectPoolServiceManager ObjectPools
+        {
+            get
+            {
+                return Ref.ObjectPools.Reference;
+            }
+        }
+        public static JvLib.Pooling.Particles.ParticlePoolServiceManager ParticlePools
+        {
+            get
+            {
+                return Ref.ParticlePools.Reference;
             }
         }
         public static JvLib.Scenes.SceneServiceManager Scenes
@@ -41,6 +59,8 @@ namespace JvLib.Services
         private static void ClearCache()
         {
             Ref.Audio = new ServiceReference<JvLib.Audio.AudioServiceManager>();
+            Ref.ObjectPools = new ServiceReference<JvLib.Pooling.Objects.ObjectPoolServiceManager>();
+            Ref.ParticlePools = new ServiceReference<JvLib.Pooling.Particles.ParticlePoolServiceManager>();
             Ref.Scenes = new ServiceReference<JvLib.Scenes.SceneServiceManager>();
             Ref.Window = new ServiceReference<JvLib.Windows.WindowService>();
         }

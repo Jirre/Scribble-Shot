@@ -12,8 +12,13 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6c8fceb052a42c04ca0fe83669efdff3, type: 3}
   m_Name: ProjectSettings
   m_EditorClassIdentifier: JvLib-Core::JvLib.Settings.ProjectSettings
+  _Audio:
+    _Mixers: []
   _Scene:
     _MainScene:
       _Guid: 34bc592a6bcefe8469a3397fdbd4970a
       _Path: Assets/_Project/Scenes/Main.unity
     _BootstrapScenes: []
+  references:
+    version: 2
+    RefIds: []

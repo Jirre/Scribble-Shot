@@ -13,3 +13,6 @@
 [submodule "Assets/JvLib-StateGraph"]
 	path = Assets/JvLib-StateGraph
 	url = https://github.com/JvLib/JvLib-StateGraph.git
+[submodule "Assets/JvLib-Pooling"]
+	path = Assets/JvLib-Pooling
+	url = https://github.com/JvLib/JvLib-Pooling.git
